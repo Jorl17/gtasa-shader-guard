@@ -25,9 +25,9 @@ I normally install my whole game with [App Recipes](https://github.com/Jorl17/ap
 
 ## How it works
 
-**The problem.** `d3dx9_43.dll` identifies a constant of a shader by a handle. A handle is either the negated address of the constant or the address of its name, and the two are told apart by the highest bit. For a constant above 2 GB this bit is wrong. Then the handle is taken for a name, and memory is read at a wrong address. `gta_sa.exe` can use up to 4 GB, so this can happen after the game has used much memory.
+**The problem.** `d3dx9_43.dll` identifies a constant of a shader by a handle. A handle is either the negated address of the constant or the address of the name. Only the highest bit is different. For a constant above 2 GB this bit is wrong. Then the handle is taken for a name, and memory is read at a wrong address. `gta_sa.exe` can use up to 4 GB, so this can happen after the game has used much memory.
 
-**The fix.** Microsoft has a flag for programs with more than 2 GB, `D3DXCONSTTABLE_LARGEADDRESSAWARE`. With it, a handle is always a constant, and a name cannot be used as a handle. We replace `D3DXGetShaderConstantTable`, which has no flags, with a call that sets this flag. This is right for [Proper Shaders](https://www.patreon.com/djjr), because it always looks up a constant by its name first and then uses the handle. Calls from inside `d3dx9_43.dll` stay without the flag.
+**The fix.** Microsoft has a flag for programs with more than 2 GB, `D3DXCONSTTABLE_LARGEADDRESSAWARE`. With it, a handle is always a constant, and a name cannot be used as a handle. We replace `D3DXGetShaderConstantTable`, which has no flags, with a call that sets this flag. This is right for [Proper Shaders](https://www.patreon.com/djjr), because a constant is always looked up by name there first, and then the handle is used. Calls from inside `d3dx9_43.dll` stay without the flag.
 
 ## Build and tests
 
@@ -35,7 +35,7 @@ Put the `bin` folder of [llvm-mingw](https://github.com/mstorsjo/llvm-mingw) in 
 
     sh build.sh
 
-The test fills all memory below 2 GB and then reads the constants of a shader. It needs no file of the game. Without the add-on it reports `FAILED`, which shows the problem:
+The test fills all memory below 2 GB and then reads the constants of a shader. No file of the game is necessary. Without the add-on it reports `FAILED`, which shows the problem:
 
     test_shader_guard.exe
     test_shader_guard.exe <full path of AppRecipes.ShaderGuard.asi>
